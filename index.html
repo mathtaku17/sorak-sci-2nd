@@ -505,16 +505,22 @@ function drawMotor(dt){
     if(!into){g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill()}
     else{g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke()}
   }
+  // 힘 화살표: 도선 가장자리에서 시작, 길이는 전류에 비례하되 캔버스 안에 머물도록 제한
+  // 반환값: 화살촉 바로 바깥의 라벨 y 좌표
   function farrow(x,y,f){
-    if(I===0)return;const L=f*5*I/10*10+0;const len=Math.abs(f)*6;
-    g.strokeStyle='#ff7a1a';g.fillStyle='#ff7a1a';g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+Math.sign(f)*len);g.stroke();
-    g.beginPath();const ey=y+Math.sign(f)*len,sg=Math.sign(f);g.moveTo(x,ey+sg*8);g.lineTo(x-7,ey);g.lineTo(x+7,ey);g.fill();
+    const sg=Math.sign(f),len=18+Math.abs(f)*1.5,ey=y+sg*len;
+    g.strokeStyle='#ff7a1a';g.fillStyle='#ff7a1a';g.lineWidth=4;
+    g.beginPath();g.moveTo(x,y+sg*16);g.lineTo(x,ey);g.stroke();
+    g.beginPath();g.moveTo(x,ey+sg*10);g.lineTo(x-7,ey);g.lineTo(x+7,ey);g.fill();
+    return Math.max(16,Math.min(300,ey+sg*22));
   }
   wireDot(ax,ay,s>0);wireDot(bx,by,s<=0);
-  farrow(ax,ay+(s>0?20:-20)*0,s*(I*3.2)+0);
-  farrow(bx,by,-s*(I*3.2));
-  g.fillStyle='#ff7a1a';g.font='13px sans-serif';g.textAlign='center';
-  g.fillText('힘 F',ax,ay-26*Math.sign(s)>0?ay-26:ay+34);
+  g.fillStyle='#ff7a1a';g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  if(I>0){
+    const la=farrow(ax,ay,s*I*3.2),lb=farrow(bx,by,-s*I*3.2);
+    g.fillStyle='#ff7a1a';g.fillText('힘 F',ax,la);g.fillText('힘 F',bx,lb);
+  }
+  g.font='13px sans-serif';
   if(I>0&&!comm&&Math.abs(om)<.01)g.fillText('정류자가 없으면 반 바퀴 돌고 멈춰요',cx,320);
   if(comm&&I>0)g.fillText('정류자가 반 바퀴마다 전류 방향을 바꿔서 계속 돌아요',cx,320);
 }
