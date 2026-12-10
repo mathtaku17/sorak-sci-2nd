@@ -56,7 +56,28 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{border:1px solid var(--line);padding:8px;text-align:center}
 th{background:#f3f6ff}
 footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 16px;border-top:1px solid var(--line)}
+/* 3D 뷰어 (three.js). 불러오기에 실패하면 2D 캔버스(.fallback2d)가 그대로 보여요 */
+.v3d{display:none;position:relative;width:100%;aspect-ratio:2/1;min-height:300px;border-radius:16px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 20%,#24345e 0%,#121a33 55%,#0a0f1f 100%);border:1px solid #1e2a48;box-shadow:0 10px 30px rgba(10,20,50,.18)}
+.has3d .v3d{display:block}
+.has3d .fallback2d{display:none}
+.only3d{display:none}.has3d .only3d{display:inline}.has3d .only2d{display:none}
+.v3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;background:transparent;border:0;border-radius:0;cursor:grab}
+.v3d canvas:active{cursor:grabbing}
+.v3d .lbl-layer{position:absolute;top:0;left:0;pointer-events:none;z-index:1}
+.v3d-ui{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2;flex-wrap:wrap;justify-content:flex-end}
+.v3d-ui button{font-size:13px;padding:5px 12px;background:rgba(255,255,255,.08);color:#e8eeff;border-color:rgba(255,255,255,.25);backdrop-filter:blur(6px)}
+.v3d-ui button:hover{background:rgba(255,255,255,.18)}
+.v3d .hint{position:absolute;left:12px;bottom:10px;z-index:2;color:#c9d4f0;font-size:12.5px;background:rgba(0,0,0,.35);padding:4px 12px;border-radius:99px;pointer-events:none;max-width:calc(100% - 24px)}
+.lbl{font:700 13px/1.2 "Pretendard","Malgun Gothic",sans-serif;color:#fff;background:rgba(12,18,36,.7);padding:3px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.18);white-space:nowrap}
+.lbl.n{background:#e5484d;border-color:#ff9a9d;font-size:15px}.lbl.s{background:#3e63dd;border-color:#9fb4ff;font-size:15px}
+.lbl.f{background:#ff7a1a;border-color:#ffc08f}.lbl.i{background:#f5b301;color:#2a2100;border-color:#ffe08a}.lbl.b{background:rgba(40,110,200,.75);border-color:#8cc8ff}
+.cap{font-size:14px;color:var(--sub);margin:14px 0 6px}
+@media(max-width:720px){.v3d{aspect-ratio:4/3}.v3d .hint{font-size:11px;padding:3px 9px}.v3d-ui button{font-size:12px;padding:4px 9px}}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
 </head>
 <body>
 <header class="hero">
@@ -176,23 +197,36 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 16px;borde
     <div class="tabs"><button class="on" data-tab="m1">자석 주위의 자기장</button><button data-tab="m2">전류가 만드는 자기장</button><button data-tab="m3">전동기</button></div>
 
     <div id="m1" class="mp">
-      <p>자기장은 자석이나 전류 주위에서 자기력이 작용하는 공간이에요. <b>나침반 자침의 N극이 가리키는 방향</b>이 그 점에서 자기장의 방향이고, 자석 <b>밖에서는 N극 → S극</b> 방향이에요. 캔버스 위에서 마우스를 움직여 보세요.</p>
-      <canvas id="c4a" width="760" height="340"></canvas>
-      <div class="key">자기력선은 N극에서 나와 S극으로 들어가고, 서로 교차하지 않아요. 간격이 촘촘할수록(극 가까이) 자기장이 세요.</div>
+      <p>자기장은 자석이나 전류 주위에서 자기력이 작용하는 공간이에요. <b>나침반 자침의 N극이 가리키는 방향</b>이 그 점에서 자기장의 방향이고, 자석 <b>밖에서는 N극 → S극</b> 방향이에요. 여러 곳에 놓인 나침반이 어느 쪽을 가리키는지 살펴보세요.<span class="only2d"> 캔버스 위에서 마우스를 움직여 보세요.</span></p>
+      <div class="v3d" id="v3a">
+        <div class="v3d-ui"><button class="flip">자석 뒤집기</button><button class="reset">시점 처음으로</button></div>
+        <div class="hint">노란 테두리 나침반을 끌어서 옮겨 보세요 · 빈 곳을 끌면 화면이 돌아가요</div>
+      </div>
+      <canvas id="c4a" class="fallback2d" width="760" height="340"></canvas>
+      <div class="key">자기력선은 N극에서 나와 S극으로 들어가고, 서로 교차하지 않아요. 간격이 촘촘할수록(극 가까이) 자기장이 세요.<span class="only3d"> 자기력선은 평면이 아니라 자석을 둘러싼 <b>공간 전체</b>에 퍼져 있고, 빛나는 점이 흐르는 방향이 자기장의 방향이에요.</span></div>
     </div>
 
     <div id="m2" class="mp" style="display:none">
       <p>직선 도선에 전류가 흐르면 도선을 중심으로 한 <b>동심원 모양</b>의 자기장이 생겨요. 방향은 <b>오른손 엄지</b>를 전류 방향으로 향할 때 나머지 네 손가락이 감아쥐는 방향이에요. (전류가 0이면 나침반은 지구 자기장 때문에 북쪽을 가리켜요)</p>
-      <canvas id="c4b" width="760" height="340"></canvas>
+      <div class="v3d" id="v3b">
+        <div class="v3d-ui"><button class="top">위에서 보기</button><button class="reset">시점 처음으로</button></div>
+        <div class="hint">화면을 끌어 돌려 보세요 · 노란 점 = 전류, 파란 점 = 자기장 방향</div>
+      </div>
+      <canvas id="c4b" class="fallback2d" width="760" height="340"></canvas>
       <div class="ctrl">
         <label>전류 세기 <input type="range" id="i4" min="0" max="10" step="0.5" value="5"><span class="val" id="i4v"></span></label>
-        <button id="dir4">전류 방향: 위로 나옴 ⊙</button>
+        <button id="dir4">전류 방향: 위쪽 ↑ (⊙)</button>
       </div>
-      <div class="key">전류가 <b>셀수록</b>, 도선에 <b>가까울수록</b> 자기장이 세요. 전류 방향을 바꾸면 자기장 방향도 <b>반대</b>가 돼요. ⊙은 종이 앞쪽으로 나오는 전류, ⊗은 종이 뒤쪽으로 들어가는 전류예요.</div>
+      <div class="key">전류가 <b>셀수록</b>, 도선에 <b>가까울수록</b> 자기장이 세요. 전류 방향을 바꾸면 자기장 방향도 <b>반대</b>가 돼요. ⊙은 종이 앞쪽으로 나오는 전류, ⊗은 종이 뒤쪽으로 들어가는 전류예요.<span class="only3d"> '위에서 보기'를 누르면 위로 흐르는 전류가 ⊙으로 보여요.</span></div>
     </div>
 
     <div id="m3" class="mp" style="display:none">
-      <p>자기장 속에 놓인 도선에 전류가 흐르면 도선이 <b>힘</b>을 받아요. 힘의 방향은 자기장 방향과 전류 방향에 모두 수직이에요. 코일의 양쪽 도선은 전류 방향이 반대라서 힘도 반대 → 코일이 <b>회전</b>해요. 이것이 <b>전동기</b>의 원리예요. (코일을 옆에서 본 단면)</p>
+      <p>자기장 속에 놓인 도선에 전류가 흐르면 도선이 <b>힘</b>을 받아요. 힘의 방향은 자기장 방향과 전류 방향에 모두 수직이에요. 코일의 양쪽 도선은 전류 방향이 반대라서 힘도 반대 → 코일이 <b>회전</b>해요. 이것이 <b>전동기</b>의 원리예요.</p>
+      <div class="v3d" id="v3c">
+        <div class="v3d-ui"><button class="axis">축 방향에서 보기</button><button class="reset">시점 처음으로</button></div>
+        <div class="hint">화면을 끌어 돌려 보세요 · 노란 점 = 전류, 주황 화살표 = 힘</div>
+      </div>
+      <p class="cap"><span class="only3d">▼ 같은 코일을 </span>회전축 방향에서 본 단면 (⊙ 나오는 전류, ⊗ 들어가는 전류)</p>
       <canvas id="c4c" width="760" height="340"></canvas>
       <div class="ctrl">
         <label>전류 세기 <input type="range" id="i5" min="0" max="10" step="0.5" value="5"><span class="val" id="i5v"></span></label>
@@ -450,8 +484,8 @@ function drawMagnet(){
     needle(g,m[0],m[1],dip(m[0],m[1]),22);
   }
 }
-let curOut=true;
-$('dir4').onclick=()=>{curOut=!curOut;$('dir4').textContent='전류 방향: '+(curOut?'위로 나옴 ⊙':'뒤로 들어감 ⊗')};
+let curOut=true;window.wireOut=true; // 3D 장면(모듈 스크립트)도 이 값을 읽어요
+$('dir4').onclick=()=>{curOut=!curOut;window.wireOut=curOut;$('dir4').textContent='전류 방향: '+(curOut?'위쪽 ↑ (⊙)':'아래쪽 ↓ (⊗)')};
 function drawWire(){
   const g=ctx('c4b');g.clearRect(0,0,760,340);
   const I=+$('i4').value;$('i4v').textContent=I+' A';
@@ -474,18 +508,21 @@ function drawWire(){
   g.fillStyle='#333';g.font='14px sans-serif';g.textAlign='center';g.fillText('도선 단면 (위에서 본 모습)',cx,cy+185>330?330:cy+185);
   g.fillStyle='#e53935';g.fillText('빨간 끝 = 나침반 N극',100,30);
 }
-let th=0.3,om=0,dir5=1,turns=0;
-$('dir5').onclick=()=>dir5*=-1;
-function drawMotor(dt){
-  const g=ctx('c4c');g.clearRect(0,0,760,340);
+// 전동기 상태: 2D 단면과 3D 모형이 같은 값을 공유해요
+const motor={th:0.3,om:0,dir:1};window.motor=motor;
+$('dir5').onclick=()=>motor.dir*=-1;
+function stepMotor(dt){
   const I=+$('i5').value;$('i5v').textContent=I+' A';
   const comm=$('comm').checked,c=.8*I;
-  const steps=4;
-  for(let i=0;i<steps;i++){
-    const h=dt/steps*60/ (1); // dt in frames-ish
-    const tq=-dir5*c*(comm?Math.abs(Math.cos(th)):Math.cos(th));
-    om+=(tq-.6*om)*h*.016;th+=om*h*.016;
+  for(let i=0;i<4;i++){
+    const h=dt/4*60*.016;
+    const tq=-motor.dir*c*(comm?Math.abs(Math.cos(motor.th)):Math.cos(motor.th));
+    motor.om+=(tq-.6*motor.om)*h;motor.th+=motor.om*h;
   }
+}
+function drawMotor(){
+  const g=ctx('c4c');g.clearRect(0,0,760,340);
+  const I=+$('i5').value,comm=$('comm').checked,th=motor.th,om=motor.om,dir5=motor.dir;
   const cx=380,cy=170,R=85;
   // magnets
   g.fillStyle='#e04646';g.fillRect(60,70,100,200);g.fillStyle='#3b6fd8';g.fillRect(600,70,100,200);
@@ -530,10 +567,23 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- loop ---------- */
+// 화면에 보이는 카드의 캔버스만 다시 그려요 (숨은 탭·스크롤 밖은 건너뜀)
+const seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)),{rootMargin:'150px'});
+document.querySelectorAll('main canvas').forEach(c=>io.observe(c.closest('.card')||c));
+let first=true; // 첫 프레임은 모두 그려서 설명 글·측정값이 비어 있지 않게 해요
+const live=id=>{const c=$(id);return first||c.offsetParent!==null&&seen.has(c.closest('.card')||c)};
 let last=performance.now();
 function frame(t){
   const dt=Math.min(3,(t-last)/16.7);last=t;
-  drawInd();drawOhm(dt);drawSP();drawMagnet();drawWire();drawMotor(dt);
+  stepMotor(dt);$('i4v').textContent=$('i4').value+' A';
+  if(live('c1'))drawInd();
+  if(live('c2'))drawOhm(dt);
+  if(live('c3'))drawSP();
+  if(live('c4a'))drawMagnet();
+  if(live('c4b'))drawWire();
+  if(live('c4c'))drawMotor();
+  first=false;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -573,6 +623,348 @@ function buildQuiz(){
   });
 }
 $('quizReset').onclick=buildQuiz;buildQuiz();
+</script>
+
+<!-- ================= 3D 장면 (three.js) =================
+     불러오기·WebGL 초기화가 실패하면 has3d 클래스가 붙지 않아 2D 캔버스가 그대로 쓰여요. -->
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const $=id=>document.getElementById(id);
+const V=THREE.Vector3,TAU=Math.PI*2,UP=new V(0,1,0);
+
+/* ---------- 공통 재료 ---------- */
+const M={
+  copper:new THREE.MeshStandardMaterial({color:0xd4874a,metalness:1,roughness:.28}),
+  steel:new THREE.MeshStandardMaterial({color:0xc3cad6,metalness:1,roughness:.22}),
+  red:new THREE.MeshPhysicalMaterial({color:0xe5484d,roughness:.3,clearcoat:.9,clearcoatRoughness:.15}),
+  blue:new THREE.MeshPhysicalMaterial({color:0x3e63dd,roughness:.3,clearcoat:.9,clearcoatRoughness:.15}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a3247,roughness:.55,metalness:.25}),
+  graphite:new THREE.MeshStandardMaterial({color:0x3b3f47,roughness:.9}),
+  needleN:new THREE.MeshStandardMaterial({color:0xe5484d,roughness:.35,metalness:.1}),
+  needleS:new THREE.MeshStandardMaterial({color:0xe9edf5,roughness:.35,metalness:.1}),
+  compassBase:new THREE.MeshStandardMaterial({color:0x2b3346,roughness:.45,metalness:.35}),
+  compassFace:new THREE.MeshStandardMaterial({color:0xf4f6fb,roughness:.7}),
+};
+
+// 빛나는 점(전류·자기장 흐름 표시)용 텍스처
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+function sparks(n,color,size,opts={}){
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const m=new THREE.PointsMaterial({color,size,map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,...opts});
+  const p=new THREE.Points(geo,m);p.frustumCulled=false;p.renderOrder=5;return p;
+}
+// 점 목록을 길이 기준으로 따라가는 도우미
+function sampler(pts){
+  const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+pts[i].distanceTo(pts[i-1]));
+  const total=L[L.length-1];
+  return{total,at(u,out){u=((u%1)+1)%1;const d=u*total;let lo=0,hi=L.length-1;
+    while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<d)lo=m;else hi=m}
+    return out.lerpVectors(pts[lo],pts[hi],(d-L[lo])/((L[hi]-L[lo])||1))}};
+}
+function tag(text,cls,pos,parent){
+  const d=document.createElement('div');d.className='lbl '+(cls||'');d.textContent=text;
+  const o=new CSS2DObject(d);if(pos)o.position.set(...pos);parent.add(o);return o;
+}
+// 굵은 화살표 (원기둥 + 원뿔), setLen으로 길이 조절
+function arrow(color){
+  const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,roughness:.4});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,14).translate(0,.5,0),m);
+  const head=new THREE.Mesh(new THREE.ConeGeometry(.14,.32,18).translate(0,.16,0),m);
+  shaft.castShadow=head.castShadow=true;g.add(shaft,head);
+  g.setLen=L=>{const s=Math.max(.01,L-.32);shaft.scale.y=s;head.position.y=s};return g;
+}
+// 나침반: 빨간 쪽이 N극. userData.ang 으로 회전 각을 부드럽게 따라가요
+const needleGeo={};
+function compass(r){
+  const k=r.toFixed(2);
+  if(!needleGeo[k]){const len=r*.86;needleGeo[k]={
+    base:new THREE.CylinderGeometry(r,r*1.05,.07,40),face:new THREE.CylinderGeometry(r*.9,r*.9,.006,40),
+    n:new THREE.ConeGeometry(len*.26,len,4).rotateZ(-Math.PI/2).translate(len/2,0,0).scale(1,.45,1),
+    s:new THREE.ConeGeometry(len*.26,len,4).rotateZ(Math.PI/2).translate(-len/2,0,0).scale(1,.45,1),
+    pin:new THREE.CylinderGeometry(r*.07,r*.07,.05,12)}}
+  const G=needleGeo[k],g=new THREE.Group();
+  const base=new THREE.Mesh(G.base,M.compassBase);base.position.y=.035;base.castShadow=base.receiveShadow=true;
+  const face=new THREE.Mesh(G.face,M.compassFace);face.position.y=.073;
+  const nd=new THREE.Group();nd.position.y=.11;
+  const n=new THREE.Mesh(G.n,M.needleN),s=new THREE.Mesh(G.s,M.needleS),pin=new THREE.Mesh(G.pin,M.steel);
+  n.castShadow=s.castShadow=true;nd.add(n,s,pin);
+  g.add(base,face,nd);g.userData={needle:nd,ang:0};return g;
+}
+function turnTo(c,target,k){let d=target-c.userData.ang;d=Math.atan2(Math.sin(d),Math.cos(d));c.userData.ang+=d*Math.min(1,k);c.userData.needle.rotation.y=c.userData.ang}
+const angOf=(bx,bz)=>Math.atan2(-bz,bx); // xz 평면 벡터 → y축 회전각
+
+/* ---------- 뷰어 (렌더러 + 카메라 + 조작) ---------- */
+const viewers=[];
+function makeViewer(host,o){
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  host.prepend(renderer.domElement);
+  const labels=new CSS2DRenderer();labels.domElement.className='lbl-layer';host.appendChild(labels.domElement);
+  const scene=new THREE.Scene();
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.4;pm.dispose();
+  scene.add(new THREE.HemisphereLight(0xc9dcff,0x141a2c,.7));
+  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(4,10,6);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:30});
+  sun.shadow.bias=-.0004;sun.shadow.radius=3;scene.add(sun);
+  const rim=new THREE.DirectionalLight(0x7aa7ff,1.1);rim.position.set(-6,4,-6);scene.add(rim);
+  const camera=new THREE.PerspectiveCamera(o.fov||36,2,.1,100);camera.position.set(...o.cam);
+  const controls=new OrbitControls(camera,renderer.domElement);
+  controls.target.set(...o.target);controls.enableDamping=true;controls.dampingFactor=.08;
+  controls.enablePan=false;controls.enableZoom=false;controls.rotateSpeed=.8;
+  controls.minPolarAngle=o.minPolar??.05;controls.maxPolarAngle=o.maxPolar??1.45;controls.update();
+  const v={host,renderer,labels,scene,camera,controls,visible:false,fly:null,update:()=>{}};
+  v.goTo=(pos,target)=>{v.fly={p0:camera.position.clone(),p1:new V(...pos),t0:controls.target.clone(),t1:new V(...target),k:0}};
+  host.querySelector('.reset')?.addEventListener('click',()=>v.goTo(o.cam,o.target));
+  new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+    renderer.setSize(w,h,false);labels.setSize(w,h);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.9);camera.updateProjectionMatrix()}).observe(host);
+  new IntersectionObserver(es=>es.forEach(e=>v.visible=e.isIntersecting),{rootMargin:'100px'}).observe(host);
+  viewers.push(v);return v;
+}
+
+/* ========== ① 막대자석 주위의 자기장 ========== */
+function sceneMagnet(){
+  const host=$('v3a'),v=makeViewer(host,{cam:[0,7.2,9.6],target:[0,0,0],maxPolar:1.52});
+  const {scene}=v;
+  const board=new THREE.Mesh(new RoundedBoxGeometry(14,.12,9.4,3,.05),
+    new THREE.MeshStandardMaterial({color:0x1c2645,roughness:.85,transparent:true,opacity:.78}));
+  board.position.y=-.06;board.receiveShadow=true;scene.add(board);
+
+  const mag=new THREE.Group();mag.position.y=.42;scene.add(mag);
+  const half=new RoundedBoxGeometry(2,.84,.84,4,.07);
+  const nB=new THREE.Mesh(half,M.red),sB=new THREE.Mesh(half,M.blue);nB.position.x=1;sB.position.x=-1;
+  nB.castShadow=sB.castShadow=true;mag.add(nB,sB);
+  tag('N','n',[1.35,.78,0],mag);tag('S','s',[-1.35,.78,0],mag);
+
+  // 자석을 양 끝 근처의 두 '자극'으로 근사해 자기장을 계산해요
+  const P1=new V(1.75,.42,0),P2=new V(-1.75,.42,0),a=new V(),b=new V();
+  const field=(p,out)=>{a.subVectors(p,P1);b.subVectors(p,P2);const la=a.length(),lb=b.length();
+    return out.copy(a).multiplyScalar(1/la**3).addScaledVector(b,-1/lb**3)};
+  const inMagnet=p=>Math.abs(p.x)<2.02&&Math.abs(p.y-.42)<.44&&Math.abs(p.z)<.44;
+
+  // 자기력선: N극 주변에서 출발해 자기장을 따라가며 그려요 (공간 전체에 퍼지도록 여러 방향으로)
+  const lines=[],k1=new V(),mid=new V();
+  for(const deg of [26,42,58,76,96,118])for(let j=0;j<8;j++){
+    const al=deg*Math.PI/180,ph=j/8*TAU+(deg%4?0:Math.PI/8);
+    const p=P1.clone().add(new V(Math.cos(al),Math.sin(al)*Math.cos(ph),Math.sin(al)*Math.sin(ph)).multiplyScalar(.06));
+    const pts=[];let out=false;
+    for(let s=0;s<3000;s++){
+      field(p,k1).normalize();mid.copy(p).addScaledVector(k1,.02);field(mid,k1).normalize();p.addScaledVector(k1,.04);
+      if(p.distanceTo(P2)<.08||p.length()>12)break;
+      if(!inMagnet(p)){out=true;if(s%2===0)pts.push(p.clone())}else if(out)break;
+    }
+    if(pts.length>8)lines.push(pts);
+  }
+  const lineMat=new THREE.MeshBasicMaterial({color:0x6cb4ff,transparent:true,opacity:.34,depthWrite:false,toneMapped:false});
+  lines.forEach(pts=>scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.min(300,pts.length),.013,5,false),lineMat)));
+  const per=3,flow=sparks(lines.length*per,0xa8d8ff,.2),samp=lines.map(sampler);
+  const phase=lines.flatMap(()=>Array.from({length:per},(_,k)=>k/per+Math.random()*.15));
+  scene.add(flow);
+
+  // 바닥의 작은 나침반들: 실제 나침반처럼 자기장의 수평 성분을 가리켜요
+  const comps=[],B=new V(),q=new V();
+  for(let x=-6;x<=6.01;x+=1.5)for(let z=-3;z<=3.01;z+=1.5){
+    if(Math.abs(x)<2.7&&Math.abs(z)<.95)continue;
+    const c=compass(.38);c.position.set(x,0,z);field(q.set(x,.12,z),B);
+    c.userData.base=angOf(B.x,B.z);c.userData.ang=c.userData.base;scene.add(c);comps.push(c);
+  }
+  // 끌어서 옮기는 큰 나침반
+  const big=compass(.62);big.position.set(3.7,0,2.3);scene.add(big);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.035,12,64).rotateX(Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0xffc94d,emissive:0xffaa00,emissiveIntensity:.7,roughness:.3}));
+  ring.position.y=.07;big.add(ring);
+
+  let pol=1,magRot=0;
+  host.querySelector('.flip').onclick=()=>{pol*=-1;magRot+=Math.PI};
+
+  const el=v.renderer.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(UP,0),hit=new V();
+  let drag=false;
+  const aimRay=e=>{const r=el.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera)};
+  host.addEventListener('pointerdown',e=>{if(e.target!==el)return;aimRay(e);
+    if(ray.intersectObject(big,true).length){drag=true;v.controls.enabled=false;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'}},true);
+  el.addEventListener('pointermove',e=>{aimRay(e);
+    if(!drag){el.style.cursor=ray.intersectObject(big,true).length?'pointer':'';return}
+    if(ray.ray.intersectPlane(plane,hit)){
+      hit.x=THREE.MathUtils.clamp(hit.x,-6.4,6.4);hit.z=THREE.MathUtils.clamp(hit.z,-4,4);
+      if(Math.abs(hit.x)<2.75&&Math.abs(hit.z)<1.1)hit.z=Math.sign(hit.z||1)*1.1; // 자석과 겹치지 않게
+      big.position.set(hit.x,0,hit.z);
+    }});
+  const endDrag=()=>{if(drag){drag=false;v.controls.enabled=true;el.style.cursor=''}};
+  el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
+
+  const tmp=new V();
+  v.update=dt=>{
+    mag.rotation.y+=(magRot-mag.rotation.y)*Math.min(1,dt*5);
+    const arr=flow.geometry.attributes.position.array;
+    for(let i=0;i<phase.length;i++){const li=(i/per)|0;phase[i]+=pol*dt*.9/samp[li].total;
+      samp[li].at(phase[i],tmp);arr[i*3]=tmp.x;arr[i*3+1]=tmp.y;arr[i*3+2]=tmp.z}
+    flow.geometry.attributes.position.needsUpdate=true;
+    const flip=pol<0?Math.PI:0;
+    for(const c of comps)turnTo(c,c.userData.base+flip,dt*4);
+    field(q.set(big.position.x,.12,big.position.z),B);turnTo(big,angOf(B.x,B.z)+flip,dt*7);
+  };
+}
+
+/* ========== ② 직선 도선 주위의 자기장 ========== */
+function sceneWire(){
+  const host=$('v3b'),v=makeViewer(host,{cam:[0,5.6,7.6],target:[0,1.2,0],maxPolar:1.4});
+  const {scene}=v;
+  const board=new THREE.Mesh(new RoundedBoxGeometry(6.6,.16,6.6,3,.08),new THREE.MeshStandardMaterial({color:0xc9d2e4,roughness:.55}));
+  board.position.y=-.08;board.receiveShadow=true;scene.add(board);
+  // 도선: 반투명 구리관 안으로 전류(노란 점)가 흘러요
+  const H0=-1.2,H1=3.9;
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,H1-H0,32,1,true),
+    new THREE.MeshPhysicalMaterial({color:0xd4874a,metalness:.4,roughness:.2,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));
+  tube.position.y=(H0+H1)/2;tube.castShadow=true;scene.add(tube);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,H1-H0,12),M.copper);core.position.y=(H0+H1)/2;scene.add(core);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.16,24,16),M.copper);cap.position.y=H1;scene.add(cap);
+  const NI=34,cur=sparks(NI,0xffd36b,.32,{depthTest:false}),curPh=Array.from({length:NI},(_,i)=>i/NI);scene.add(cur);
+  const Ilbl=tag('전류 I ↑','i',[0,H1+.55,0],scene);
+  tag('↑ 북(N)','',[2.6,.1,-3.1],scene);
+  tag('자기장 B','b',[2.5*.72,2.85,2.5*.72],scene);
+
+  // 자기력선 고리: 높이 두 곳 × 반지름 세 개
+  const rings=[];const radii=[1,1.75,2.5];
+  for(const h of [1.2,2.5])for(const r of radii){
+    const m=new THREE.MeshBasicMaterial({color:0x6cb4ff,transparent:true,opacity:.4,depthWrite:false,toneMapped:false});
+    const mesh=new THREE.Mesh(new THREE.TorusGeometry(r,.014,6,120).rotateX(Math.PI/2),m);mesh.position.y=h;scene.add(mesh);
+    const n=Math.round(r*7),sp=sparks(n,0xa8d8ff,.22);scene.add(sp);
+    rings.push({r,h,mesh,sp,n,ang:Math.random()*TAU});
+  }
+  // 판 위 나침반 (2D 그림과 같은 배치: 8·12·16개)
+  const comps=[];
+  [[1,8],[1.75,12],[2.5,16]].forEach(([r,n])=>{for(let i=0;i<n;i++){
+    const f=i/n*TAU,c=compass(.27);c.position.set(r*Math.cos(f),0,-r*Math.sin(f));c.userData.ang=Math.PI/2;scene.add(c);comps.push(c)}});
+  host.querySelector('.top').onclick=()=>v.goTo([0,11,.01],[0,0,0]);
+
+  let flowOff=0;
+  v.update=dt=>{
+    const I=+$('i4').value,s=window.wireOut?1:-1;
+    Ilbl.element.textContent=s>0?'전류 I ↑':'전류 I ↓';
+    flowOff+=s*I*.075*dt;
+    const arr=cur.geometry.attributes.position.array;
+    for(let i=0;i<NI;i++){const u=((curPh[i]+flowOff)%1+1)%1;arr[i*3]=0;arr[i*3+1]=H0+u*(H1-H0);arr[i*3+2]=0}
+    cur.geometry.attributes.position.needsUpdate=true;cur.visible=I>0;
+    // 오른손 법칙: 위로 흐르는 전류 → 위에서 볼 때 시계 반대 방향
+    for(const R of rings){
+      R.ang+=s*I*.22/R.r*dt;
+      const str=Math.min(1,I/10*1.6/R.r);R.mesh.material.opacity=.06+.5*str;R.sp.material.opacity=I>0?.25+.75*str:0;
+      const a=R.sp.geometry.attributes.position.array;
+      for(let i=0;i<R.n;i++){const t=R.ang+i/R.n*TAU;a[i*3]=R.r*Math.cos(t);a[i*3+1]=R.h;a[i*3+2]=-R.r*Math.sin(t)}
+      R.sp.geometry.attributes.position.needsUpdate=true;
+    }
+    for(const c of comps){const {x,z}=c.position,r=Math.hypot(x,z),bw=.1*I/r;
+      turnTo(c,angOf(bw*z/r*s,-bw*x/r*s-.4),dt*5)} // 지구 자기장: 북쪽(-z)으로 0.4
+  };
+}
+
+/* ========== ③ 전동기 ========== */
+function sceneMotor(){
+  const host=$('v3c'),v=makeViewer(host,{cam:[5.6,3.9,7.6],target:[0,-.2,.5],minPolar:.1,maxPolar:1.75});
+  const {scene}=v;
+  const base=new THREE.Mesh(new RoundedBoxGeometry(8.2,.26,6.4,3,.08),new THREE.MeshStandardMaterial({color:0x323b55,roughness:.6,metalness:.2}));
+  base.position.set(0,-1.83,.5);base.receiveShadow=true;scene.add(base);
+  const mg=new RoundedBoxGeometry(1.3,3.3,3.6,4,.1);
+  const mN=new THREE.Mesh(mg,M.red),mS=new THREE.Mesh(mg,M.blue);mN.position.set(-3.05,-.05,0);mS.position.set(3.05,-.05,0);
+  mN.castShadow=mS.castShadow=mN.receiveShadow=mS.receiveShadow=true;scene.add(mN,mS);
+  tag('N','n',[-3.05,1.85,0],scene);tag('S','s',[3.05,1.85,0],scene);
+  tag('자기장 B (N → S)','b',[0,2.05,-1.7],scene);
+
+  // 자기장: N극 → S극 방향으로 흐르는 점
+  const fl=[];for(const y of [-1,0,1])for(const z of [-1.2,0,1.2])fl.push([y,z]);
+  const fm=new THREE.MeshBasicMaterial({color:0x6cb4ff,transparent:true,opacity:.22,depthWrite:false,toneMapped:false});
+  fl.forEach(([y,z])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,4.8,6).rotateZ(Math.PI/2),fm);m.position.set(0,y,z);scene.add(m)});
+  const FP=4,fsp=sparks(fl.length*FP,0xa8d8ff,.2);scene.add(fsp);
+
+  // 코일(회전하는 부분): 회전축은 z축
+  const coil=new THREE.Group();scene.add(coil);
+  const R=1.25,zf=1.35,zb=-1.35,cz=2.25,cr=.24;
+  const pts=[new V(cr,0,cz),new V(cr,0,cz-.4),new V(R,0,zf),new V(R,0,zb),new V(-R,0,zb),new V(-R,0,zf),new V(-cr,0,cz-.4),new V(-cr,0,cz)];
+  const path=new THREE.CurvePath();let prev=pts[0].clone();
+  for(let i=1;i<pts.length-1;i++){const A=pts[i-1],Bp=pts[i],C=pts[i+1];
+    const d1=Bp.clone().sub(A),d2=C.clone().sub(Bp),rr=Math.min(.22,d1.length()/2,d2.length()/2);
+    const p1=Bp.clone().addScaledVector(d1.normalize(),-rr),p2=Bp.clone().addScaledVector(d2.normalize(),rr);
+    path.add(new THREE.LineCurve3(prev,p1));path.add(new THREE.QuadraticBezierCurve3(p1,Bp.clone(),p2));prev=p2}
+  path.add(new THREE.LineCurve3(prev,pts[pts.length-1].clone()));
+  const coilMesh=new THREE.Mesh(new THREE.TubeGeometry(path,700,.075,12,false),M.copper);coilMesh.castShadow=true;coil.add(coilMesh);
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,5,16).rotateX(Math.PI/2),M.steel);axle.position.z=.3;axle.castShadow=true;coil.add(axle);
+  const coilSamp=sampler(path.getSpacedPoints(500)),NC=30,csp=sparks(NC,0xffd36b,.3,{depthTest:false});coil.add(csp);
+  // 정류자(반으로 갈라진 고리)와, 정류자를 뺐을 때의 슬립 링
+  const arcRing=(a0,a1,ro,ri,d)=>{const s=new THREE.Shape();s.absarc(0,0,ro,a0,a1,false);s.lineTo(ri*Math.cos(a1),ri*Math.sin(a1));s.absarc(0,0,ri,a1,a0,true);s.closePath();
+    return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:32})};
+  const commG=new THREE.Group(),slipG=new THREE.Group();coil.add(commG,slipG);
+  [0,Math.PI].forEach(c=>{const m=new THREE.Mesh(arcRing(c-1.3,c+1.3,.3,.19,.42),M.copper);m.position.z=cz-.06;commG.add(m)});
+  [cz-.06,cz+.2].forEach(z=>{const m=new THREE.Mesh(arcRing(0,TAU,.3,.19,.16),M.copper);m.position.z=z;slipG.add(m)});
+  // 고정된 부분: 축 받침, 브러시, 전지, 전선
+  [-2.05].forEach(z=>{const p=new THREE.Mesh(new RoundedBoxGeometry(.3,1.75,.3,2,.05),M.dark);p.position.set(0,-.86,z);p.castShadow=true;scene.add(p)});
+  [1,-1].forEach(sx=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.32),M.graphite);b.position.set(sx*.42,0,cz+.15);b.castShadow=true;scene.add(b)});
+  tag('정류자','',[0,.62,cz+.15],scene);
+  const bat=new THREE.Group();bat.position.set(0,-1.38,cz+.2);scene.add(bat);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1.3,32).rotateZ(Math.PI/2),new THREE.MeshPhysicalMaterial({color:0x1d2230,roughness:.35,clearcoat:1}));
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.305,.305,.42,32).rotateZ(Math.PI/2),new THREE.MeshStandardMaterial({color:0xf5b301,roughness:.4}));band.position.x=.38;
+  const tip=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.12,20).rotateZ(Math.PI/2),M.steel);tip.position.x=.71;
+  body.castShadow=true;bat.add(body,band,tip);tag('+','f',[.5,.45,0],bat);tag('−','',[-.5,.45,0],bat);
+  const wireMat=new THREE.MeshStandardMaterial({color:0x8a93a8,roughness:.5});
+  [1,-1].forEach(sx=>{const w=new THREE.CurvePath(),P=[new V(sx*.53,0,cz+.15),new V(sx*1.05,0,cz+.15),new V(sx*1.05,-1.38,cz+.2),new V(sx*.78,-1.38,cz+.2)];
+    for(let i=1;i<P.length;i++)w.add(new THREE.LineCurve3(P[i-1],P[i]));
+    const m=new THREE.Mesh(new THREE.TubeGeometry(w,60,.03,8,false),wireMat);m.castShadow=true;scene.add(m)});
+
+  const fa=arrow(0xff8a3d),fb=arrow(0xff8a3d);scene.add(fa,fb);
+  const la=tag('힘 F','f',null,scene),lb=tag('힘 F','f',null,scene);
+  host.querySelector('.axis').onclick=()=>v.goTo([0,.15,10.5],[0,-.1,0]);
+
+  let coff=0,foff=0,batRot=0;const tmp=new V(),dA=new V(),dB=new V();
+  v.update=dt=>{
+    const m=window.motor,I=+$('i5').value,comm=$('comm').checked;
+    coil.rotation.z=m.th;commG.visible=comm;slipG.visible=!comm;
+    const s=m.dir*(comm?(Math.cos(m.th)>=0?1:-1):1); // 코일 a쪽 도선에 흐르는 전류 방향
+    batRot+=((m.dir>0?0:Math.PI)-batRot)*Math.min(1,dt*6);bat.rotation.y=batRot;
+    // 코일 속 전류 (노란 점)
+    coff+=s*I*.045*dt;const ca=csp.geometry.attributes.position.array;
+    for(let i=0;i<NC;i++){coilSamp.at(i/NC+coff,tmp);ca[i*3]=tmp.x;ca[i*3+1]=tmp.y;ca[i*3+2]=tmp.z}
+    csp.geometry.attributes.position.needsUpdate=true;csp.visible=I>0;
+    // 자기장 흐름
+    foff+=dt*.35;const fa2=fsp.geometry.attributes.position.array;
+    fl.forEach(([y,z],j)=>{for(let k=0;k<FP;k++){const i=j*FP+k,u=((k/FP+foff+j*.13)%1);fa2[i*3]=-2.4+u*4.8;fa2[i*3+1]=y;fa2[i*3+2]=z}});
+    fsp.geometry.attributes.position.needsUpdate=true;
+    // 힘: F = I L × B → a쪽 도선은 s>0일 때 아래(−y), b쪽은 반대
+    const c=Math.cos(m.th),sn=Math.sin(m.th),L=.5+I*.1;
+    fa.visible=fb.visible=la.visible=lb.visible=I>0;
+    dA.set(0,-s,0);dB.set(0,s,0);
+    fa.position.set(R*c,R*sn,0).addScaledVector(dA,.1);fa.quaternion.setFromUnitVectors(UP,dA);fa.setLen(L);
+    fb.position.set(-R*c,-R*sn,0).addScaledVector(dB,.1);fb.quaternion.setFromUnitVectors(UP,dB);fb.setLen(L);
+    la.position.copy(fa.position).addScaledVector(dA,L+.3);lb.position.copy(fb.position).addScaledVector(dB,L+.3);
+  };
+}
+
+/* ---------- 시작 ---------- */
+try{
+  sceneMagnet();sceneWire();sceneMotor();
+  document.body.classList.add('has3d');
+  let prevT=performance.now();
+  (function loop(){
+    const now=performance.now(),dt=Math.min((now-prevT)/1000,.05);prevT=now;
+    for(const v of viewers){
+      if(!v.visible||v.host.offsetParent===null)continue;
+      if(v.fly){const f=v.fly;f.k=Math.min(1,f.k+dt*1.8);const e=1-Math.pow(1-f.k,3);
+        v.camera.position.lerpVectors(f.p0,f.p1,e);v.controls.target.lerpVectors(f.t0,f.t1,e);if(f.k>=1)v.fly=null}
+      v.update(dt);v.controls.update();v.renderer.render(v.scene,v.camera);v.labels.render(v.scene,v.camera);
+    }
+    requestAnimationFrame(loop);
+  })();
+}catch(err){
+  console.warn('3D 장면을 만들지 못해 2D 그림으로 보여요:',err);
+  document.querySelectorAll('.v3d canvas,.v3d .lbl-layer').forEach(e=>e.remove());
+}
 </script>
 </body>
 </html>
